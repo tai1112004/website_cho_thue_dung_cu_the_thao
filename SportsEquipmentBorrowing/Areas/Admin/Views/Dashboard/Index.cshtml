@@ -1,0 +1,341 @@
+@using System.Text.Json
+@model SportsEquipmentBorrowing.Models.ViewModels.Admin.DashboardViewModel
+@{
+    ViewData["Title"] = "Bảng điều khiển";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">Bảng điều khiển & Thống kê</h3>
+        <p class="text-muted small mb-0">Theo dõi tồn kho, lượt mượn trả và tình trạng thiết bị theo thời gian thực</p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="btn-group btn-group-sm" role="group">
+            <a asp-action="Index" asp-route-period="day" class="btn @(Model.Period == "day" ? "btn-primary" : "btn-outline-secondary")">Theo ngày</a>
+            <a asp-action="Index" asp-route-period="month" class="btn @(Model.Period == "month" ? "btn-primary" : "btn-outline-secondary")">Theo tháng</a>
+            <a asp-action="Index" asp-route-period="year" class="btn @(Model.Period == "year" ? "btn-primary" : "btn-outline-secondary")">Theo năm</a>
+        </div>
+        <a asp-action="ExportExcel" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
+        </a>
+        <a asp-action="ExportPdf" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Xuất PDF
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="sg-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Khả dụng / Tổng kho</div>
+                <div class="fs-3 fw-bold mt-1 text-success">@Model.AvailableQuantity <span class="fs-6 text-muted fw-normal">/ @Model.TotalQuantity</span></div>
+                <div class="small text-muted">@Model.TotalEquipmentTypes loại dụng cụ</div>
+            </div>
+            <div class="sg-icon-box bg-success bg-opacity-10 text-success">
+                <i class="bi bi-box-seam-fill"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="sg-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Đang mượn / Giữ chỗ</div>
+                <div class="fs-3 fw-bold mt-1 text-primary">@Model.BorrowedQuantity <span class="fs-6 text-muted fw-normal">/ @Model.ReservedQuantity</span></div>
+                <div class="small text-muted">@Model.PendingRequestsCount phiếu chờ duyệt</div>
+            </div>
+            <div class="sg-icon-box bg-primary bg-opacity-10 text-primary">
+                <i class="bi bi-arrow-left-right"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="sg-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Hỏng / Bảo trì / Mất</div>
+                <div class="fs-3 fw-bold mt-1 text-warning-emphasis">@(Model.DamagedQuantity + Model.MaintenanceQuantity + Model.LostQuantity)</div>
+                <div class="small text-muted">Hỏng @Model.DamagedQuantity · Bảo trì @Model.MaintenanceQuantity · Mất @Model.LostQuantity</div>
+            </div>
+            <div class="sg-icon-box bg-warning bg-opacity-10 text-warning">
+                <i class="bi bi-tools"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-area="Admin" asp-controller="BorrowRequests" asp-action="Overdue" class="text-decoration-none">
+            <div class="sg-stat-card sg-card-hover d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold">Phiếu quá hạn</div>
+                    <div class="fs-3 fw-bold mt-1 text-danger">@Model.OverdueRequestsCount</div>
+                    <div class="small text-danger">Xem danh sách xử lý →</div>
+                </div>
+                <div class="sg-icon-box bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="sg-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Tổng người dùng</div>
+                <div class="fs-4 fw-bold mt-1">@Model.TotalUsersCount</div>
+                <div class="small text-muted">Hoạt động: <strong class="text-success">@Model.ActiveUsersCount</strong> · Đã khóa: <strong class="text-danger">@Model.LockedUsersCount</strong></div>
+            </div>
+            <div class="sg-icon-box bg-secondary bg-opacity-10 text-secondary">
+                <i class="bi bi-people-fill"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sg-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Người đang giữ dụng cụ</div>
+                <div class="fs-4 fw-bold mt-1 text-primary">@Model.BorrowingUsersCount</div>
+                <div class="small text-muted">Đang có phiếu mượn chưa trả</div>
+            </div>
+            <div class="sg-icon-box bg-info bg-opacity-10 text-info">
+                <i class="bi bi-person-check-fill"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sg-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Người đang mượn quá hạn</div>
+                <div class="fs-4 fw-bold mt-1 text-danger">@Model.OverdueUsersCount</div>
+                <div class="small text-muted">Cần nhắc nhở thu hồi</div>
+            </div>
+            <div class="sg-icon-box bg-danger bg-opacity-10 text-danger">
+                <i class="bi bi-person-exclamation"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="sg-card p-4 h-100">
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-bar-chart-fill me-2" style="color: var(--sg-primary);"></i>
+                Thống kê lượt mượn (@(Model.Period == "day" ? "14 ngày gần nhất" : Model.Period == "year" ? "5 năm gần nhất" : $"Năm {DateTime.Today.Year}"))
+            </h6>
+            <canvas id="borrowTrendChart" height="120"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="sg-card p-4 h-100">
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-pie-chart-fill me-2" style="color: var(--sg-primary);"></i>
+                Phân bổ tình trạng dụng cụ
+            </h6>
+            <canvas id="statusChart" height="220"></canvas>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="sg-card p-4">
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-trophy-fill me-2 text-warning"></i>
+                Top dụng cụ được mượn nhiều nhất
+            </h6>
+            @if (!Model.TopEquipmentLabels.Any())
+            {
+                <div class="text-muted small py-3">Chưa có dữ liệu mượn dụng cụ.</div>
+            }
+            else
+            {
+                <div style="height: 220px;">
+                    <canvas id="topEquipmentChart"></canvas>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="sg-card overflow-hidden h-100">
+            <div class="p-3 p-md-4 border-bottom bg-white">
+                <h6 class="fw-bold mb-0">
+                    <i class="bi bi-award-fill me-2 text-primary"></i>Top người dùng mượn nhiều nhất
+                </h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Người mượn</th>
+                            <th>Khoa / Đơn vị</th>
+                            <th class="text-center">Số phiếu</th>
+                            <th class="text-center">Tổng SL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.TopBorrowers.Any())
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">Chưa có dữ liệu mượn dụng cụ.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var b in Model.TopBorrowers)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@b.FullName</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;">@(b.UserCode ?? "—")</div>
+                                    </td>
+                                    <td class="text-muted">@(b.Department ?? "—")</td>
+                                    <td class="text-center">@b.TotalRequests</td>
+                                    <td class="text-center fw-bold text-primary">@b.TotalBorrowedQuantity</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="sg-card overflow-hidden h-100">
+            <div class="p-3 p-md-4 border-bottom bg-white">
+                <h6 class="fw-bold mb-0 text-danger">
+                    <i class="bi bi-shield-exclamation me-2"></i>Cảnh báo vi phạm (Quá hạn / Muộn / Hỏng / Mất)
+                </h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Người dùng</th>
+                            <th class="text-center">Quá hạn</th>
+                            <th class="text-center">Trả muộn</th>
+                            <th class="text-center">Hỏng / Mất</th>
+                            <th class="text-center">Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.ViolationUsers.Any())
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">Chưa ghi nhận người dùng vi phạm.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var v in Model.ViolationUsers)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@v.FullName</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;">@(v.UserCode ?? v.Email)</div>
+                                    </td>
+                                    <td class="text-center">
+                                        @if (v.CurrentOverdueCount > 0)
+                                        {
+                                            <span class="badge bg-danger">@v.CurrentOverdueCount</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">0</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">@v.LateCount</td>
+                                    <td class="text-center text-danger fw-semibold">@v.DamagedQty / @v.LostQty</td>
+                                    <td class="text-center">
+                                        @if (v.IsActive)
+                                        {
+                                            <span class="badge bg-success-subtle text-success">Hoạt động</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger">Đã khóa</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        const trendLabels = @Html.Raw(JsonSerializer.Serialize(Model.TrendLabels));
+        const trendCounts = @Html.Raw(JsonSerializer.Serialize(Model.TrendCounts));
+
+        new Chart(document.getElementById('borrowTrendChart'), {
+            type: 'bar',
+            data: {
+                labels: trendLabels,
+                datasets: [{
+                    label: 'Số lượt mượn',
+                    data: trendCounts,
+                    backgroundColor: 'rgba(15, 118, 110, 0.85)',
+                    borderRadius: 6,
+                    maxBarThickness: 36
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+
+        new Chart(document.getElementById('statusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Khả dụng', 'Giữ chỗ', 'Đang mượn', 'Bảo trì', 'Hư hỏng', 'Thất lạc'],
+                datasets: [{
+                    data: [
+                        @Model.AvailableQuantity,
+                        @Model.ReservedQuantity,
+                        @Model.BorrowedQuantity,
+                        @Model.MaintenanceQuantity,
+                        @Model.DamagedQuantity,
+                        @Model.LostQuantity
+                    ],
+                    backgroundColor: ['#10b981', '#06b6d4', '#3b82f6', '#f59e0b', '#ef4444', '#64748b']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+
+        const topLabels = @Html.Raw(JsonSerializer.Serialize(Model.TopEquipmentLabels));
+        const topCounts = @Html.Raw(JsonSerializer.Serialize(Model.TopEquipmentCounts));
+        if (topLabels.length > 0) {
+            new Chart(document.getElementById('topEquipmentChart'), {
+                type: 'bar',
+                data: {
+                    labels: topLabels,
+                    datasets: [{
+                        label: 'Tổng số lượng đã mượn',
+                        data: topCounts,
+                        backgroundColor: 'rgba(245, 158, 11, 0.85)',
+                        borderRadius: 6,
+                        maxBarThickness: 28,
+                        barPercentage: 0.6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
+            });
+        }
+    </script>
+}

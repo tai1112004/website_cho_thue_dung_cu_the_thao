@@ -1,0 +1,75 @@
+@model SportsEquipmentBorrowing.Models.ViewModels.Account.LoginViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Đăng nhập Quản trị";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SportGear Admin</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="min-vh-100 d-flex align-items-center justify-content-center p-3"
+      style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #134e4a 100%);">
+    <div class="w-100" style="max-width: 430px;">
+        <div class="sg-auth-card border-0 shadow-lg">
+            <div class="sg-auth-header" style="background: #0f172a; border-bottom: 1px solid #1e293b;">
+                <div class="mb-2">
+                    <span class="sg-brand-badge" style="width: 48px; height: 48px; font-size: 1.35rem;">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </span>
+                </div>
+                <h4 class="fw-bold mb-1">Cổng Quản trị SportGear</h4>
+                <p class="small text-secondary mb-0">Dành riêng cho Admin & Nhân viên quản lý</p>
+            </div>
+            <div class="p-4 p-md-5 bg-white">
+                <form asp-area="Admin" asp-controller="Account" asp-action="Login" method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
+                            <input asp-for="Email" class="form-control border-start-0" placeholder="admin@sports.local" />
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+                            <input asp-for="Password" class="form-control border-start-0" placeholder="••••••••" />
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4 form-check">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label small text-muted"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-2">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Đăng nhập Quản trị
+                    </button>
+                </form>
+
+                <div class="text-center mt-4 pt-3 border-top small">
+                    <a asp-area="" asp-controller="Home" asp-action="Index" class="text-decoration-none text-muted">
+                        <i class="bi bi-arrow-left me-1"></i>Quay lại trang người dùng
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+</body>
+</html>

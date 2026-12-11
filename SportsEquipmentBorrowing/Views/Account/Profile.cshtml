@@ -1,0 +1,87 @@
+@model SportsEquipmentBorrowing.Models.ViewModels.Account.ProfileViewModel
+@{
+    ViewData["Title"] = "Thông tin cá nhân";
+}
+
+<div class="row justify-content-center py-2">
+    <div class="col-lg-8">
+        <div class="sg-card overflow-hidden">
+            <div class="p-4 border-bottom bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h4 class="mb-1 fw-bold">Hồ sơ cá nhân</h4>
+                    <p class="text-muted small mb-0">Cập nhật thông tin liên hệ và ảnh đại diện của bạn</p>
+                </div>
+                <a asp-action="ChangePassword" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-key me-1"></i>Đổi mật khẩu
+                </a>
+            </div>
+            <div class="p-4">
+                <form asp-action="Profile" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3" role="alert"></div>
+
+                    <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3 p-3 bg-light rounded-3 mb-4 border">
+                        <div>
+                            @if (!string.IsNullOrEmpty(Model.AvatarUrl))
+                            {
+                                <img src="@Model.AvatarUrl" alt="Avatar" class="rounded-circle border shadow-sm"
+                                     style="width: 84px; height: 84px; object-fit: cover;" />
+                            }
+                            else
+                            {
+                                <div class="rounded-circle bg-white d-flex align-items-center justify-content-center border shadow-sm"
+                                     style="width: 84px; height: 84px;">
+                                    <i class="bi bi-person fs-1 text-secondary"></i>
+                                </div>
+                            }
+                        </div>
+                        <div class="flex-grow-1">
+                            <label asp-for="AvatarFile" class="form-label mb-1"></label>
+                            <input asp-for="AvatarFile" type="file" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp" />
+                            <div class="form-text small">Định dạng .jpg, .png, .webp — dung lượng tối đa 2MB.</div>
+                            <span asp-validation-for="AvatarFile" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input value="@Model.Email" class="form-control bg-light" disabled />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="UserCode" class="form-label"></label>
+                            <input asp-for="UserCode" class="form-control" />
+                            <span asp-validation-for="UserCode" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Department" class="form-label"></label>
+                            <input asp-for="Department" class="form-control" />
+                            <span asp-validation-for="Department" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="PhoneNumber" class="form-label"></label>
+                            <input asp-for="PhoneNumber" class="form-control" />
+                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check2-circle me-1"></i>Lưu thay đổi
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

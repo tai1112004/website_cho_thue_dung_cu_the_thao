@@ -1,0 +1,117 @@
+@model IEnumerable<SportsEquipmentBorrowing.Models.Entities.AuditLog>
+@{
+    ViewData["Title"] = "Nhật ký thao tác";
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    string? search = ViewBag.Search as string;
+    string? entity = ViewBag.Entity as string;
+    string? prevUrl = currentPage > 1 ? Url.Action("Index", new { search, entity, page = currentPage - 1 }) : null;
+    string? nextUrl = currentPage < totalPages ? Url.Action("Index", new { search, entity, page = currentPage + 1 }) : null;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">Nhật ký thao tác hệ thống</h3>
+        <p class="text-muted small mb-0">Theo dõi lịch sử thao tác của Nhân viên và Quản trị viên</p>
+    </div>
+</div>
+
+<form method="get" class="sg-card sg-filter-bar p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small">Tìm kiếm</label>
+            <input type="text" name="search" value="@search" class="form-control" placeholder="Người thực hiện, hành động hoặc chi tiết..." />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Đối tượng</label>
+            <select name="entity" class="form-select">
+                <option value="" selected="@(string.IsNullOrEmpty(entity))">Tất cả đối tượng</option>
+                <option value="BorrowRequest" selected="@(entity == "BorrowRequest")">Phiếu mượn</option>
+                <option value="Equipment" selected="@(entity == "Equipment")">Dụng cụ</option>
+                <option value="Category" selected="@(entity == "Category")">Danh mục</option>
+                <option value="User" selected="@(entity == "User")">Tài khoản</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Lọc</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Xóa</a>
+        </div>
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="sg-card p-5 text-center text-muted">
+        <i class="bi bi-journal-x fs-1 d-block mb-2"></i>
+        Chưa có bản ghi nhật ký nào.
+    </div>
+}
+else
+{
+    <div id="auditSwipeArea" data-prev-url="@prevUrl" data-next-url="@nextUrl">
+        <!-- Desktop table -->
+        <div class="sg-card overflow-hidden d-none d-md-block">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Người thực hiện</th>
+                            <th>Hành động</th>
+                            <th>Đối tượng</th>
+                            <th>Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in Model)
+                        {
+                            <tr>
+                                <td class="text-nowrap text-muted">@log.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                                <td>
+                                    <div class="fw-semibold">@log.Actor?.FullName</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">@log.Actor?.Email</div>
+                                </td>
+                                <td><span class="badge bg-secondary-subtle text-dark">@log.Action</span></td>
+                                <td>@log.EntityName @(string.IsNullOrEmpty(log.EntityId) ? "" : $"#{log.EntityId}")</td>
+                                <td>@(log.Details ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mobile cards -->
+        <div class="d-md-none d-flex flex-column gap-3">
+            @foreach (var log in Model)
+            {
+                <div class="sg-card p-3 small">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="badge bg-secondary-subtle text-dark">@log.Action</span>
+                        <span class="text-muted" style="font-size: 0.75rem;">@log.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                    <div class="fw-semibold">@log.Actor?.FullName</div>
+                    <div class="text-muted mb-1">@log.EntityName @(string.IsNullOrEmpty(log.EntityId) ? "" : $"#{log.EntityId}")</div>
+                    <div>@(log.Details ?? "—")</div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <nav aria-label="Phân trang" class="mt-3">
+        <div class="sg-dot-pagination">
+            @for (var p = 1; p <= totalPages; p++)
+            {
+                var pageUrl = Url.Action("Index", new { search, entity, page = p });
+                <a href="@pageUrl"
+                   class="sg-dot @(p == currentPage ? "active" : "")"
+                   aria-label="Trang @p"
+                   title="Trang @p / @totalPages"></a>
+            }
+        </div>
+    </nav>
+}
+
+@section Scripts {
+    <script>window.initSwipePagination('auditSwipeArea');</script>
+}

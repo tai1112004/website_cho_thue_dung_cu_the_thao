@@ -1,0 +1,87 @@
+@model SportsEquipmentBorrowing.Models.ViewModels.Admin.EquipmentFormViewModel
+@{
+    ViewData["Title"] = "Thêm dụng cụ";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="sg-card p-4">
+            <h4 class="fw-bold mb-4">Thêm dụng cụ thể thao</h4>
+            <form asp-action="Create" method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="Code" class="form-label"></label>
+                        <input asp-for="Code" class="form-control" placeholder="BD-003" />
+                        <span asp-validation-for="Code" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-8 mb-3">
+                        <label asp-for="CategoryId" class="form-label"></label>
+                        <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select">
+                            <option value="">-- Chọn danh mục --</option>
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" placeholder="Ví dụ: Bóng chuyền Mikasa" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="ImageFile" class="form-label"></label>
+                    <input asp-for="ImageFile" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                    <div class="form-text small">Định dạng .jpg, .png, .webp — tối đa 2MB.</div>
+                    <span asp-validation-for="ImageFile" class="text-danger small"></span>
+                </div>
+
+                <h6 class="fw-bold border-bottom pb-2 mb-3">Phân bổ số lượng ban đầu</h6>
+                <div class="row">
+                    <div class="col-6 col-md-3 mb-3">
+                        <label asp-for="AvailableQuantity" class="form-label"></label>
+                        <input asp-for="AvailableQuantity" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="AvailableQuantity" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6 col-md-3 mb-3">
+                        <label asp-for="MaintenanceQuantity" class="form-label"></label>
+                        <input asp-for="MaintenanceQuantity" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="MaintenanceQuantity" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6 col-md-3 mb-3">
+                        <label asp-for="DamagedQuantity" class="form-label"></label>
+                        <input asp-for="DamagedQuantity" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="DamagedQuantity" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6 col-md-3 mb-3">
+                        <label asp-for="LostQuantity" class="form-label"></label>
+                        <input asp-for="LostQuantity" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="LostQuantity" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-4 form-check form-switch">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label"></label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Lưu dụng cụ</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

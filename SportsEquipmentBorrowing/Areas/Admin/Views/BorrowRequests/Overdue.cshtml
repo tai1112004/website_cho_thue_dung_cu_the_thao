@@ -1,0 +1,103 @@
+@model IEnumerable<SportsEquipmentBorrowing.Models.Entities.BorrowRequest>
+@{
+    ViewData["Title"] = "Danh sách quá hạn trả";
+    var today = DateTime.Today;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1 text-danger">
+            <i class="bi bi-exclamation-octagon-fill me-2"></i>Danh sách đang mượn quá hạn
+        </h3>
+        <p class="text-muted small mb-0">Các phiếu mượn đã quá ngày dự kiến trả cần liên hệ thu hồi</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Tất cả phiếu mượn</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="sg-card p-5 text-center text-muted">
+        <i class="bi bi-check-circle text-success fs-1 d-block mb-2"></i>
+        Hiện không có phiếu mượn nào bị quá hạn.
+    </div>
+}
+else
+{
+    <!-- Desktop table -->
+    <div class="sg-card overflow-hidden d-none d-md-block">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã phiếu</th>
+                        <th>Người mượn & Liên hệ</th>
+                        <th>Dụng cụ</th>
+                        <th>Hạn trả</th>
+                        <th class="text-center">Quá hạn</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var req in Model)
+                    {
+                        var daysLate = (today - req.ExpectedReturnDate.Date).Days;
+                        <tr>
+                            <td class="fw-bold text-nowrap">@req.RequestCode</td>
+                            <td>
+                                <div class="fw-semibold">@req.User?.FullName (@req.User?.UserCode)</div>
+                                <div class="text-muted">@req.User?.PhoneNumber · @req.User?.Email</div>
+                            </td>
+                            <td>
+                                @foreach (var d in req.BorrowDetails)
+                                {
+                                    <div>@d.Equipment?.Name <span class="text-muted">(x@(d.RequestedQuantity))</span></div>
+                                }
+                            </td>
+                            <td class="text-danger fw-semibold text-nowrap">@req.ExpectedReturnDate.ToString("dd/MM/yyyy")</td>
+                            <td class="text-center">
+                                <span class="badge bg-danger">@daysLate ngày</span>
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@req.Id" class="btn btn-danger btn-sm">
+                                    Tiếp nhận trả
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Mobile cards -->
+    <div class="d-md-none d-flex flex-column gap-3">
+        @foreach (var req in Model)
+        {
+            var daysLate = (today - req.ExpectedReturnDate.Date).Days;
+            <div class="sg-card p-3 border-danger-subtle">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                        <div class="fw-bold small">@req.RequestCode</div>
+                        <div class="small fw-semibold">@req.User?.FullName (@req.User?.UserCode)</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">@req.User?.PhoneNumber · @req.User?.Email</div>
+                    </div>
+                    <span class="badge bg-danger flex-shrink-0">Quá hạn @daysLate ngày</span>
+                </div>
+                <div class="bg-light rounded-3 p-2 mb-2 small">
+                    @foreach (var d in req.BorrowDetails)
+                    {
+                        <div><i class="bi bi-box-seam me-1 text-muted"></i>@d.Equipment?.Name <strong>(x@(d.RequestedQuantity))</strong></div>
+                    }
+                </div>
+                <div class="d-flex justify-content-between align-items-center pt-1">
+                    <div class="text-danger small fw-semibold">
+                        <i class="bi bi-calendar-x me-1"></i>Hạn trả: @req.ExpectedReturnDate.ToString("dd/MM/yyyy")
+                    </div>
+                    <a asp-action="Details" asp-route-id="@req.Id" class="btn btn-danger btn-sm px-3">
+                        Tiếp nhận trả
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,260 @@
+@using SportsEquipmentBorrowing.Models.Enums
+@model SportsEquipmentBorrowing.Models.Entities.BorrowRequest
+@{
+    ViewData["Title"] = $"Xử lý phiếu {Model.RequestCode}";
+    var (label, badgeClass) = Model.Status.ToBadge();
+}
+
+<div class="d-none d-print-block text-center border-bottom pb-3 mb-4">
+    <div class="fw-bold text-uppercase" style="letter-spacing: 0.05em;">SportGear — Hệ thống Quản lý Dụng cụ Thể thao</div>
+    <h4 class="fw-bold mt-1 mb-0">BIÊN BẢN BÀN GIAO / TIẾP NHẬN DỤNG CỤ</h4>
+    <div class="small text-muted mt-1">Ngày in: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">Phiếu mượn @Model.RequestCode</h3>
+        <span class="badge @badgeClass px-3 py-2">@label</span>
+    </div>
+    <div class="d-flex gap-2 d-print-none">
+        <button type="button" onclick="window.print()" class="btn btn-outline-dark btn-sm">
+            <i class="bi bi-printer me-1"></i>In biên bản
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Quay lại danh sách</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="sg-card p-4 mb-4">
+            <h6 class="fw-bold border-bottom pb-2 mb-3">Thông tin người mượn & Thời gian</h6>
+            <dl class="row small mb-0">
+                <dt class="col-5 text-muted">Người mượn:</dt>
+                <dd class="col-7 fw-semibold">@Model.User?.FullName (@Model.User?.UserCode)</dd>
+
+                <dt class="col-5 text-muted">SĐT / Khoa:</dt>
+                <dd class="col-7">@(Model.User?.PhoneNumber ?? "—") / @(Model.User?.Department ?? "—")</dd>
+
+                <dt class="col-5 text-muted">Ngày mượn:</dt>
+                <dd class="col-7">@Model.BorrowDate.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-5 text-muted">Hạn trả:</dt>
+                <dd class="col-7 fw-semibold">@Model.ExpectedReturnDate.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-5 text-muted">Trả thực tế:</dt>
+                <dd class="col-7">@(Model.ActualReturnDate?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</dd>
+
+                <dt class="col-5 text-muted">Mục đích:</dt>
+                <dd class="col-7">@(Model.Purpose ?? "—")</dd>
+            </dl>
+        </div>
+
+        @if (Model.Status == BorrowStatus.Pending)
+        {
+            var insufficientItems = Model.BorrowDetails
+                .Where(d => d.Equipment == null || !d.Equipment.IsActive || d.Equipment.AvailableQuantity < d.RequestedQuantity)
+                .ToList();
+
+            <div class="sg-card p-4 d-print-none">
+                <h6 class="fw-bold mb-3">Phê duyệt yêu cầu</h6>
+                @if (insufficientItems.Any())
+                {
+                    <div class="alert alert-warning small rounded-3 mb-3">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        <strong>Không đủ tồn kho để duyệt:</strong>
+                        @foreach (var item in insufficientItems)
+                        {
+                            <div>- @item.Equipment?.Name: yêu cầu <strong>@item.RequestedQuantity</strong>, hiện khả dụng <strong>@(item.Equipment?.AvailableQuantity ?? 0)</strong>.</div>
+                        }
+                    </div>
+                }
+                <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="mb-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-circle me-1"></i>Duyệt & Giữ chỗ dụng cụ
+                    </button>
+                </form>
+
+                <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
+                    <label class="form-label small">Lý do từ chối</label>
+                    <textarea name="reason" class="form-control mb-2" rows="2" placeholder="Nhập lý do từ chối..."></textarea>
+                    <button type="submit" class="btn btn-outline-danger w-100">
+                        <i class="bi bi-x-circle me-1"></i>Từ chối yêu cầu
+                    </button>
+                </form>
+            </div>
+        }
+        else if (Model.Status == BorrowStatus.Approved)
+        {
+            <div class="sg-card p-4 d-print-none">
+                <h6 class="fw-bold mb-3">Bàn giao dụng cụ</h6>
+                <form asp-action="Handover" method="post" class="mb-3">
+                    <input type="hidden" name="BorrowRequestId" value="@Model.Id" />
+                    <div class="mb-3">
+                        <label class="form-label small">Tình trạng dụng cụ trước khi giao</label>
+                        <input type="text" name="ConditionBefore" class="form-control" value="Nguyên vẹn, hoạt động bình thường" />
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-box-arrow-right me-1"></i>Xác nhận đã bàn giao
+                    </button>
+                </form>
+
+                <form asp-action="ExpirePickup" asp-route-id="@Model.Id" method="post"
+                      onsubmit="return confirm('Hủy giữ chỗ do người mượn không đến lấy?');">
+                    <button type="submit" class="btn btn-outline-secondary w-100 btn-sm">
+                        Quá hạn không đến nhận (Hoàn tồn kho)
+                    </button>
+                </form>
+            </div>
+        }
+        else if (Model.Status == BorrowStatus.Borrowed || Model.Status == BorrowStatus.Overdue)
+        {
+            <div class="sg-card p-4 d-print-none">
+                <h6 class="fw-bold mb-3"><i class="bi bi-calendar-plus me-1 text-primary"></i>Gia hạn ngày trả</h6>
+                @if (Model.ExtensionStatus == ExtensionStatus.Pending)
+                {
+                    <div class="alert alert-info small rounded-3 mb-3">
+                        <strong>Người mượn xin gia hạn đến:</strong> @Model.RequestedExtensionDate?.ToString("dd/MM/yyyy")
+                        <div class="mt-1">Lý do: @(Model.ExtensionReason ?? "—")</div>
+                    </div>
+                    <form asp-action="ApproveExtension" asp-route-id="@Model.Id" method="post" class="mb-2">
+                        <button type="submit" class="btn btn-primary w-100 btn-sm">
+                            <i class="bi bi-check-circle me-1"></i>Chấp nhận gia hạn
+                        </button>
+                    </form>
+                    <form asp-action="RejectExtension" asp-route-id="@Model.Id" method="post" class="mb-3">
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="note" class="form-control" placeholder="Lý do từ chối..." />
+                            <button type="submit" class="btn btn-outline-danger">Từ chối</button>
+                        </div>
+                    </form>
+                }
+                <form asp-action="ApproveExtension" asp-route-id="@Model.Id" method="post">
+                    <label class="form-label small">Hoặc gia hạn trực tiếp đến ngày</label>
+                    <div class="input-group input-group-sm">
+                        <input type="date" name="customNewDate"
+                               value="@Model.ExpectedReturnDate.AddDays(2).ToString("yyyy-MM-dd")"
+                               min="@Model.ExpectedReturnDate.AddDays(1).ToString("yyyy-MM-dd")"
+                               class="form-control" required />
+                        <button type="submit" class="btn btn-outline-primary">Gia hạn</button>
+                    </div>
+                </form>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-7">
+        <div class="sg-card p-4">
+            <h6 class="fw-bold border-bottom pb-2 mb-3">Chi tiết dụng cụ & Tiếp nhận trả</h6>
+            @foreach (var detail in Model.BorrowDetails)
+            {
+                var returnedTotal = detail.ReturnRecords.Sum(r => r.ReturnedGoodQty + r.DamagedQty + r.LostQty);
+                var remaining = detail.RequestedQuantity - returnedTotal;
+
+                <div class="p-3 bg-light rounded-3 border mb-3">
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
+                        <div>
+                            <div class="fw-bold">@detail.Equipment?.Name</div>
+                            <div class="small text-muted">Mã: @detail.Equipment?.Code · Khả dụng hiện tại: @detail.Equipment?.AvailableQuantity</div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1 flex-shrink-0">
+                            <span class="badge bg-primary">Mượn: @detail.RequestedQuantity</span>
+                            @if (Model.Status == BorrowStatus.Borrowed || Model.Status == BorrowStatus.Overdue)
+                            {
+                                <span class="badge bg-warning text-dark">Chưa trả: @remaining</span>
+                            }
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(detail.ConditionBefore))
+                    {
+                        <div class="small mt-2"><strong>Khi bàn giao:</strong> @detail.ConditionBefore</div>
+                    }
+                </div>
+
+                @if ((Model.Status == BorrowStatus.Borrowed || Model.Status == BorrowStatus.Overdue) && remaining > 0)
+                {
+                    <form asp-action="Return" method="post" class="p-3 border rounded-3 mb-4 bg-white">
+                        <input type="hidden" name="BorrowRequestId" value="@Model.Id" />
+                        <input type="hidden" name="BorrowDetailId" value="@detail.Id" />
+                        <h6 class="fw-bold small text-primary mb-3">Tiếp nhận trả dụng cụ (Còn lại: @remaining)</h6>
+                        <div class="row g-2 mb-2">
+                            <div class="col-4">
+                                <label class="form-label small">Trả tốt</label>
+                                <input type="number" name="ReturnedGoodQty" value="@remaining" min="0" max="@remaining" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small">Hư hỏng</label>
+                                <input type="number" name="DamagedQty" value="0" min="0" max="@remaining" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small">Thất lạc</label>
+                                <input type="number" name="LostQty" value="0" min="0" max="@remaining" class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Tình trạng thực tế sau trả</label>
+                            <input type="text" name="ConditionAfter" class="form-control form-control-sm" value="Đã kiểm tra đầy đủ" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">Ghi chú xử lý (nếu muộn/hỏng/mất)</label>
+                            <input type="text" name="Note" class="form-control form-control-sm" />
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-check2-all me-1"></i>Xác nhận nhận trả
+                        </button>
+                    </form>
+                }
+
+                @if (detail.ReturnRecords.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Thời gian trả</th>
+                                    <th class="text-center">Tốt</th>
+                                    <th class="text-center">Hỏng</th>
+                                    <th class="text-center">Mất</th>
+                                    <th>Tình trạng / Ghi chú</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var rr in detail.ReturnRecords.OrderByDescending(r => r.ReturnedAt))
+                                {
+                                    <tr>
+                                        <td>
+                                            @rr.ReturnedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                            @if (rr.IsLate)
+                                            {
+                                                <span class="badge bg-danger ms-1">Trả muộn</span>
+                                            }
+                                        </td>
+                                        <td class="text-center text-success fw-bold">@rr.ReturnedGoodQty</td>
+                                        <td class="text-center text-warning-emphasis fw-bold">@rr.DamagedQty</td>
+                                        <td class="text-center text-danger fw-bold">@rr.LostQty</td>
+                                        <td>@rr.ConditionAfter @(string.IsNullOrEmpty(rr.Note) ? "" : $"— {rr.Note}")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+
+<div class="d-none d-print-flex justify-content-between mt-5 pt-4 px-4 text-center">
+    <div>
+        <div class="fw-bold">Người mượn</div>
+        <div class="small text-muted">(Ký, ghi rõ họ tên)</div>
+    </div>
+    <div>
+        <img src="@Url.Action("QrCode", "BorrowRequests", new { area = "", id = Model.Id })"
+             alt="QR @Model.RequestCode" style="width: 90px;" />
+    </div>
+    <div>
+        <div class="fw-bold">Nhân viên bàn giao / nhận trả</div>
+        <div class="small text-muted">(Ký, ghi rõ họ tên)</div>
+    </div>
+</div>

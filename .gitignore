@@ -1,0 +1,25 @@
+# .NET
+bin/
+obj/
+out/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+*.log
+
+# Environment & Secrets
+.env
+appsettings.Development.json
+
+# Runtime uploads (keep folder structure, ignore user-uploaded files)
+wwwroot/uploads/equipments/*
+!wwwroot/uploads/equipments/.gitkeep
+wwwroot/uploads/avatars/*
+!wwwroot/uploads/avatars/.gitkeep
+
+# Backups
+backups/
+*.bak

@@ -1,0 +1,140 @@
+@model SportsEquipmentBorrowing.Models.ViewModels.Admin.EquipmentFormViewModel
+@{
+    ViewData["Title"] = "Cập nhật dụng cụ";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="sg-card p-4">
+            <h4 class="fw-bold mb-4">Cập nhật dụng cụ & tồn kho</h4>
+            <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="RowVersion" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="Code" class="form-label"></label>
+                        <input asp-for="Code" class="form-control" />
+                        <span asp-validation-for="Code" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-8 mb-3">
+                        <label asp-for="CategoryId" class="form-label"></label>
+                        <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select"></select>
+                        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="row align-items-center mb-4">
+                    <div class="col-auto">
+                        @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                        {
+                            <img src="@Model.ImageUrl" alt="@Model.Name" class="rounded border" style="width: 80px; height: 80px; object-fit: cover;" />
+                        }
+                        else
+                        {
+                            <div class="rounded border bg-light d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                                <i class="bi bi-image fs-3 text-muted"></i>
+                            </div>
+                        }
+                    </div>
+                    <div class="col">
+                        <label asp-for="ImageFile" class="form-label"></label>
+                        <input asp-for="ImageFile" type="file" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp" />
+                        <span asp-validation-for="ImageFile" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold border-bottom pb-2 mb-3">Điều chỉnh số lượng theo tình trạng</h6>
+                <div class="row mb-2">
+                    <div class="col-6 col-md-4 mb-3">
+                        <label asp-for="AvailableQuantity" class="form-label"></label>
+                        <input asp-for="AvailableQuantity" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="AvailableQuantity" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6 col-md-4 mb-3">
+                        <label asp-for="MaintenanceQuantity" class="form-label"></label>
+                        <input asp-for="MaintenanceQuantity" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="MaintenanceQuantity" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6 col-md-4 mb-3">
+                        <label asp-for="DamagedQuantity" class="form-label"></label>
+                        <input asp-for="DamagedQuantity" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="DamagedQuantity" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6 col-md-4 mb-3">
+                        <label asp-for="LostQuantity" class="form-label"></label>
+                        <input asp-for="LostQuantity" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="LostQuantity" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6 col-md-4 mb-3">
+                        <label class="form-label">Đang giữ chỗ (tự động)</label>
+                        <input value="@Model.ReservedQuantity" class="form-control bg-light" disabled />
+                    </div>
+                    <div class="col-6 col-md-4 mb-3">
+                        <label class="form-label">Đang mượn (tự động)</label>
+                        <input value="@Model.BorrowedQuantity" class="form-control bg-light" disabled />
+                    </div>
+                </div>
+
+                <div class="mb-4 form-check form-switch">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label"></label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="sg-card p-4 mt-4">
+            <h5 class="fw-bold mb-1"><i class="bi bi-wrench-adjustable me-2 text-primary"></i>Thao tác nhanh Bảo trì / Sửa chữa / Thanh lý</h5>
+            <p class="text-muted small mb-3">Tự động dịch chuyển số lượng giữa các trạng thái và lưu vào Nhật ký thao tác</p>
+
+            <form asp-action="AdjustStock" asp-route-id="@Model.Id" method="post">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label small">Nghiệp vụ</label>
+                        <select name="actionType" class="form-select">
+                            <option value="damaged_to_maintenance">Đưa đồ hỏng đi bảo trì (@Model.DamagedQuantity)</option>
+                            <option value="available_to_maintenance">Đưa đồ khả dụng đi bảo trì (@Model.AvailableQuantity)</option>
+                            <option value="maintenance_to_available">Hoàn tất bảo trì → Khả dụng (@Model.MaintenanceQuantity)</option>
+                            <option value="damaged_to_available">Đã sửa đồ hỏng → Khả dụng (@Model.DamagedQuantity)</option>
+                            <option value="dispose_damaged">Thanh lý đồ hư hỏng (Giảm tổng kho)</option>
+                            <option value="dispose_lost">Xóa sổ đồ thất lạc (Giảm tổng kho)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Số lượng</label>
+                        <input type="number" name="quantity" value="1" min="1" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Ghi chú / Lý do</label>
+                        <input type="text" name="note" class="form-control" placeholder="VD: Bơm lại, thay lưới..." />
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-outline-primary w-100">Thực hiện</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
