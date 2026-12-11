@@ -31,6 +31,7 @@ dotnet run --project SportsEquipmentBorrowing/SportsEquipmentBorrowing.csproj --
 ```
 
 ## Tài liệu bàn giao
+- [Cơ sở dữ liệu & Dữ liệu mẫu (`schema.sql`)](database/README.md)
 - [Hướng dẫn cài đặt & vận hành](docs/setup-and-operations.md)
 - [Hướng dẫn sử dụng theo vai trò](docs/user-guide.md)
 - [Quy trình sao lưu & phục hồi](docs/backup-and-restore.md)
