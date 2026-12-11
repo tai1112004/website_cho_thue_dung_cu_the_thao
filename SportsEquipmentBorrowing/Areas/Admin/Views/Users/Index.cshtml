@@ -100,6 +100,9 @@ else
                                     }
                                 </td>
                                 <td class="text-end">
+                                    <a asp-action="ResetPassword" asp-route-id="@item.Id" class="btn btn-outline-secondary btn-sm me-1" title="Đặt lại mật khẩu">
+                                        <i class="bi bi-key"></i>
+                                    </a>
                                     <form asp-action="ToggleActive" method="post" class="d-inline">
                                         <input type="hidden" name="id" value="@item.Id" />
                                         @if (item.IsActive)
@@ -154,22 +157,27 @@ else
                             </select>
                             <button type="submit" class="btn btn-outline-primary btn-sm">Lưu</button>
                         </form>
-                        <form asp-action="ToggleActive" method="post" class="d-inline">
-                            <input type="hidden" name="id" value="@item.Id" />
-                            @if (item.IsActive)
-                            {
-                                <button type="submit" class="btn btn-outline-danger btn-sm"
-                                        onclick="return confirm('Khóa tài khoản này?');">
-                                    <i class="bi bi-lock me-1"></i>Khóa
-                                </button>
-                            }
-                            else
-                            {
-                                <button type="submit" class="btn btn-outline-success btn-sm">
-                                    <i class="bi bi-unlock me-1"></i>Mở khóa
-                                </button>
-                            }
-                        </form>
+                        <div class="d-flex gap-2">
+                            <a asp-action="ResetPassword" asp-route-id="@item.Id" class="btn btn-outline-secondary btn-sm">
+                                <i class="bi bi-key me-1"></i>Đổi MK
+                            </a>
+                            <form asp-action="ToggleActive" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@item.Id" />
+                                @if (item.IsActive)
+                                {
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"
+                                            onclick="return confirm('Khóa tài khoản này?');">
+                                        <i class="bi bi-lock me-1"></i>Khóa
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="btn btn-outline-success btn-sm">
+                                        <i class="bi bi-unlock me-1"></i>Mở khóa
+                                    </button>
+                                }
+                            </form>
+                        </div>
                     </div>
                 </div>
             }

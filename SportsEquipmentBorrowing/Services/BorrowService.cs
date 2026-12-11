@@ -12,11 +12,19 @@ public class BorrowService : IBorrowService
 {
     private readonly ApplicationDbContext _context;
     private readonly IHubContext<NotificationHub> _hubContext;
+    private readonly IEmailService _emailService;
+    private readonly ILogger<BorrowService> _logger;
 
-    public BorrowService(ApplicationDbContext context, IHubContext<NotificationHub> hubContext)
+    public BorrowService(
+        ApplicationDbContext context,
+        IHubContext<NotificationHub> hubContext,
+        IEmailService emailService,
+        ILogger<BorrowService> logger)
     {
         _context = context;
         _hubContext = hubContext;
+        _emailService = emailService;
+        _logger = logger;
     }
 
     public async Task<ServiceResult> CreateRequestAsync(string userId, CreateBorrowRequestViewModel model)
@@ -499,6 +507,20 @@ public class BorrowService : IBorrowService
                 ? $"/BorrowRequests/Details/{notification.BorrowRequestId.Value}"
                 : "/Notifications"
         });
+
+        try
+        {
+            var user = await _context.Users.FindAsync(notification.UserId);
+            if (!string.IsNullOrWhiteSpace(user?.Email))
+            {
+                var htmlBody = $"<p>Xin chào <strong>{user.FullName}</strong>,</p><p>{notification.Message}</p><p><em>Hệ thống Quản lý Mượn Dụng cụ Thể thao — SportGear</em></p>";
+                await _emailService.SendEmailAsync(user.Email, $"[SportGear] {notification.Title}", htmlBody);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to send email notification for user {UserId}", notification.UserId);
+        }
     }
 
     public async Task<ServiceResult> RequestExtensionAsync(int requestId, string userId, DateTime newDate, string? reason)

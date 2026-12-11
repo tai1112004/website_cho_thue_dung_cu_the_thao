@@ -1,7 +1,11 @@
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 using SportsEquipmentBorrowing.Data;
 using SportsEquipmentBorrowing.Models.Entities;
 using SportsEquipmentBorrowing.Models.Enums;
@@ -230,5 +234,148 @@ public class BorrowRequestsController : Controller
         }
         TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Message;
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    public async Task<IActionResult> ExportOverdueExcel()
+    {
+        var today = DateTime.Today;
+        var (exporterName, exporterEmail, exporterRole) = await GetExporterInfoAsync();
+        var overdueList = await GetOverdueRequestsAsync(today);
+
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("QuaHanTra");
+
+        sheet.Cell(1, 1).Value = "SPORTGEAR — HỆ THỐNG QUẢN LÝ MƯỢN DỤNG CỤ THỂ THAO";
+        sheet.Range(1, 1, 1, 7).Merge().Style.Font.SetBold().Font.SetFontSize(14).Font.SetFontColor(XLColor.FromHtml("#0f766e"));
+        sheet.Cell(2, 1).Value = "DANH SÁCH PHIẾU MƯỢN QUÁ HẠN TRẢ";
+        sheet.Range(2, 1, 2, 7).Merge().Style.Font.SetBold().Font.SetFontSize(12).Font.SetFontColor(XLColor.Red);
+        sheet.Cell(3, 1).Value = $"Người xuất: {exporterName} ({exporterEmail}) | Vai trò: {exporterRole} | Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}";
+        sheet.Range(3, 1, 3, 7).Merge().Style.Font.SetFontSize(10).Font.SetFontColor(XLColor.DimGray);
+
+        string[] headers = ["Mã phiếu", "Người mượn", "Mã SV/NV", "Liên hệ", "Dụng cụ mượn", "Hạn trả", "Số ngày trễ"];
+        for (var i = 0; i < headers.Length; i++)
+        {
+            var cell = sheet.Cell(5, i + 1);
+            cell.Value = headers[i];
+            cell.Style.Font.SetBold();
+            cell.Style.Fill.SetBackgroundColor(XLColor.LightGray);
+        }
+
+        var row = 6;
+        foreach (var req in overdueList)
+        {
+            var daysLate = (today - req.ExpectedReturnDate.Date).Days;
+            var itemsText = string.Join(", ", req.BorrowDetails.Select(d => $"{d.Equipment?.Name} (x{d.RequestedQuantity})"));
+
+            sheet.Cell(row, 1).Value = req.RequestCode;
+            sheet.Cell(row, 2).Value = req.User?.FullName ?? "";
+            sheet.Cell(row, 3).Value = req.User?.UserCode ?? "";
+            sheet.Cell(row, 4).Value = $"{req.User?.PhoneNumber} / {req.User?.Email}";
+            sheet.Cell(row, 5).Value = itemsText;
+            sheet.Cell(row, 6).Value = req.ExpectedReturnDate.ToString("dd/MM/yyyy");
+            sheet.Cell(row, 7).Value = daysLate;
+            row++;
+        }
+
+        sheet.Columns().AdjustToContents();
+
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        return File(stream.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"SportGear_QuaHanTra_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
+    }
+
+    public async Task<IActionResult> ExportOverduePdf()
+    {
+        var today = DateTime.Today;
+        var (exporterName, exporterEmail, exporterRole) = await GetExporterInfoAsync();
+        var overdueList = await GetOverdueRequestsAsync(today);
+
+        var pdfBytes = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4.Landscape());
+                page.Margin(25);
+                page.DefaultTextStyle(x => x.FontSize(10));
+
+                page.Header().Column(col =>
+                {
+                    col.Item().Text("SPORTGEAR — HỆ THỐNG QUẢN LÝ MƯỢN DỤNG CỤ THỂ THAO").FontSize(10).Bold().FontColor("#0f172a");
+                    col.Item().Text("DANH SÁCH PHIẾU MƯỢN QUÁ HẠN TRẢ").FontSize(16).Bold().FontColor(Colors.Red.Darken2);
+                    col.Item().Text($"Người xuất: {exporterName} ({exporterEmail})  ·  Vai trò: {exporterRole}  ·  Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}")
+                        .FontSize(9).FontColor(Colors.Grey.Darken1);
+                });
+
+                page.Content().PaddingTop(12).Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.ConstantColumn(110);
+                        columns.RelativeColumn(2);
+                        columns.RelativeColumn(2);
+                        columns.RelativeColumn(3);
+                        columns.ConstantColumn(75);
+                        columns.ConstantColumn(65);
+                    });
+
+                    table.Header(header =>
+                    {
+                        string[] cols = ["Mã phiếu", "Người mượn", "Liên hệ", "Dụng cụ mượn", "Hạn trả", "Quá hạn"];
+                        foreach (var c in cols)
+                        {
+                            header.Cell().Background("#b91c1c").Padding(5).Text(c).Bold().FontColor(Colors.White);
+                        }
+                    });
+
+                    foreach (var req in overdueList)
+                    {
+                        var daysLate = (today - req.ExpectedReturnDate.Date).Days;
+                        var itemsText = string.Join(", ", req.BorrowDetails.Select(d => $"{d.Equipment?.Name} (x{d.RequestedQuantity})"));
+
+                        table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(req.RequestCode);
+                        table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text($"{req.User?.FullName} ({req.User?.UserCode})");
+                        table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text($"{req.User?.PhoneNumber}\n{req.User?.Email}");
+                        table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(itemsText);
+                        table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(req.ExpectedReturnDate.ToString("dd/MM/yyyy"));
+                        table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(5).AlignCenter().Text($"{daysLate} ngày");
+                    }
+                });
+
+                page.Footer().AlignRight().Text(x =>
+                {
+                    x.Span("Trang ");
+                    x.CurrentPageNumber();
+                    x.Span(" / ");
+                    x.TotalPages();
+                });
+            });
+        }).GeneratePdf();
+
+        return File(pdfBytes, "application/pdf", $"SportGear_QuaHanTra_{DateTime.Now:yyyyMMdd_HHmm}.pdf");
+    }
+
+    private Task<List<BorrowRequest>> GetOverdueRequestsAsync(DateTime today)
+    {
+        return _context.BorrowRequests
+            .Include(r => r.User)
+            .Include(r => r.BorrowDetails)
+            .ThenInclude(d => d.Equipment)
+            .Where(r => r.Status == BorrowStatus.Overdue ||
+                        (r.Status == BorrowStatus.Borrowed && r.ExpectedReturnDate < today))
+            .OrderBy(r => r.ExpectedReturnDate)
+            .ToListAsync();
+    }
+
+    private async Task<(string FullName, string Email, string Role)> GetExporterInfoAsync()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return (User.Identity?.Name ?? "Hệ thống", "", "N/A");
+        }
+        var roles = await _userManager.GetRolesAsync(user);
+        return (user.FullName, user.Email ?? "", roles.Count > 0 ? string.Join(", ", roles) : "N/A");
     }
 }

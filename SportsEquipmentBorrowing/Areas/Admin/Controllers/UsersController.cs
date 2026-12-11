@@ -204,4 +204,57 @@ public class UsersController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpGet]
+    public async Task<IActionResult> ResetPassword(string id)
+    {
+        var user = await _userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        return View(new ResetUserPasswordViewModel
+        {
+            UserId = user.Id,
+            FullName = user.FullName,
+            Email = user.Email ?? string.Empty
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(ResetUserPasswordViewModel model)
+    {
+        var user = await _userManager.FindByIdAsync(model.UserId);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        model.FullName = user.FullName;
+        model.Email = user.Email ?? string.Empty;
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var result = await _userManager.ResetPasswordAsync(user, token, model.NewPassword);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+            return View(model);
+        }
+
+        await _userManager.UpdateSecurityStampAsync(user);
+        await _auditService.LogAsync(_userManager.GetUserId(User)!, "ResetPassword", "User", user.Id, $"Đặt lại mật khẩu cho {user.Email}");
+
+        TempData["SuccessMessage"] = $"Đã đặt lại mật khẩu mới cho tài khoản {user.Email}.";
+        return RedirectToAction(nameof(Index));
+    }
 }

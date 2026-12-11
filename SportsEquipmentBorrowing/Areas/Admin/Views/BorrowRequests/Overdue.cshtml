@@ -11,7 +11,15 @@
         </h3>
         <p class="text-muted small mb-0">Các phiếu mượn đã quá ngày dự kiến trả cần liên hệ thu hồi</p>
     </div>
-    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Tất cả phiếu mượn</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="ExportOverdueExcel" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
+        </a>
+        <a asp-action="ExportOverduePdf" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Xuất PDF
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Tất cả phiếu mượn</a>
+    </div>
 </div>
 
 @if (!Model.Any())
